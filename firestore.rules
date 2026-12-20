@@ -1,0 +1,151 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads/writes unless explicitly allowed below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSkillListing(data) {
+      return data.creatorUid is string &&
+             data.creatorUid.size() >= 1 &&
+             data.creatorUid.size() <= 128 &&
+             data.creatorName is string &&
+             data.creatorName.size() >= 1 &&
+             data.creatorName.size() <= 80 &&
+             data.type in ['OFFER', 'REQUEST'] &&
+             data.title is string &&
+             data.title.size() >= 3 &&
+             data.title.size() <= 120 &&
+             data.description is string &&
+             data.description.size() >= 5 &&
+             data.description.size() <= 600 &&
+             data.category in ['DIGITAL', 'FINANCE', 'CRAFT', 'LANGUAGE', 'REPAIR', 'OTHER'] &&
+             data.durationMinutes is int &&
+             data.durationMinutes >= 5 &&
+             data.durationMinutes <= 180 &&
+             data.area is string &&
+             data.area.size() >= 2 &&
+             data.area.size() <= 80 &&
+             data.visibility == 'COMMUNITY' &&
+             data.sample is bool &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityMetrics(data) {
+      return data.scope == 'COMMUNITY' &&
+             data.skillsShared is int &&
+             data.skillsShared >= 0 &&
+             data.skillsShared <= 1000000000 &&
+             data.formsSimplified is int &&
+             data.formsSimplified >= 0 &&
+             data.formsSimplified <= 1000000000 &&
+             data.businessesHelped is int &&
+             data.businessesHelped >= 0 &&
+             data.businessesHelped <= 1000000000 &&
+             data.updatedAt is timestamp;
+    }
+
+    match /skillListings/{listingId} {
+      // Community listings contain no PII; allow signed-in reads scoped to visibility == 'COMMUNITY'
+      allow get: if isSignedIn() &&
+                    isValidId(listingId) &&
+                    existing().visibility == 'COMMUNITY';
+
+      allow list: if isSignedIn() &&
+                     resource.data.visibility == 'COMMUNITY';
+
+      allow create: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       incoming().keys().hasAll([
+                         'creatorUid', 'creatorName', 'type', 'title', 'description',
+                         'category', 'durationMinutes', 'area', 'visibility', 'sample',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'creatorUid', 'creatorName', 'type', 'title', 'description',
+                         'category', 'durationMinutes', 'area', 'visibility', 'sample',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSkillListing(incoming()) &&
+                       incoming().creatorUid == request.auth.uid &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       isValidSkillListing(incoming()) &&
+                       existing().creatorUid == request.auth.uid &&
+                       incoming().creatorUid == existing().creatorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().sample == existing().sample &&
+                       incoming().creatorName == existing().creatorName &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'type', 'title', 'description', 'category',
+                         'durationMinutes', 'area', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       existing().creatorUid == request.auth.uid;
+    }
+
+    match /communityMetrics/{metricId} {
+      allow get: if isSignedIn() &&
+                    metricId == 'global';
+
+      allow list: if isSignedIn() &&
+                     resource.data.scope == 'COMMUNITY';
+
+      allow create: if isSignedIn() &&
+                       metricId == 'global' &&
+                       incoming().keys().hasAll([
+                         'scope', 'skillsShared', 'formsSimplified', 'businessesHelped', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'scope', 'skillsShared', 'formsSimplified', 'businessesHelped', 'updatedAt'
+                       ]) &&
+                       isValidCommunityMetrics(incoming()) &&
+                       incoming().skillsShared <= 1 &&
+                       incoming().formsSimplified <= 1 &&
+                       incoming().businessesHelped <= 1 &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       metricId == 'global' &&
+                       isValidCommunityMetrics(incoming()) &&
+                       incoming().scope == existing().scope &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().skillsShared >= existing().skillsShared &&
+                       incoming().skillsShared <= existing().skillsShared + 1 &&
+                       incoming().formsSimplified >= existing().formsSimplified &&
+                       incoming().formsSimplified <= existing().formsSimplified + 1 &&
+                       incoming().businessesHelped >= existing().businessesHelped &&
+                       incoming().businessesHelped <= existing().businessesHelped + 1 &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'skillsShared', 'formsSimplified', 'businessesHelped', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+    }
+  }
+}

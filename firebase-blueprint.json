@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "SkillListing": {
+      "title": "SkillListing",
+      "description": "A local community peer-to-peer skill exchange post offering or requesting a lesson. Contains no PII.",
+      "type": "object",
+      "properties": {
+        "creatorUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the community member who created this listing."
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Public display name shown on the listing card (no email or phone)."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["OFFER", "REQUEST"],
+          "description": "Whether the member is offering to teach or requesting to learn a skill."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short descriptive title of the skill session."
+        },
+        "description": {
+          "type": "string",
+          "description": "Plain-language details about what will be covered or needed."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["DIGITAL", "FINANCE", "CRAFT", "LANGUAGE", "REPAIR", "OTHER"],
+          "description": "Skill domain category for filtering and iconography."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Approximate session duration in minutes (5 to 180)."
+        },
+        "area": {
+          "type": "string",
+          "description": "General neighborhood or locality label."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["COMMUNITY"],
+          "description": "Scope marker matched by allow list rules and client queries."
+        },
+        "sample": {
+          "type": "boolean",
+          "description": "True for initial pre-populated community seed listings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "creatorUid",
+        "creatorName",
+        "type",
+        "title",
+        "description",
+        "category",
+        "durationMinutes",
+        "area",
+        "visibility",
+        "sample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityMetrics": {
+      "title": "CommunityMetrics",
+      "description": "Aggregate SDG-4 community impact counters displayed on the Home screen.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "type": "string",
+          "enum": ["COMMUNITY"],
+          "description": "Fixed scope marker for community-wide counters."
+        },
+        "skillsShared": {
+          "type": "integer",
+          "description": "Total peer-to-peer skills posted or shared."
+        },
+        "formsSimplified": {
+          "type": "integer",
+          "description": "Total government/bank/scholarship forms analyzed."
+        },
+        "businessesHelped": {
+          "type": "integer",
+          "description": "Total local business coaching sessions completed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "scope",
+        "skillsShared",
+        "formsSimplified",
+        "businessesHelped",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/skillListings/{listingId}": {
+      "schema": { "$ref": "#/entities/SkillListing" },
+      "description": "Shared community feed of peer-to-peer skill offers and requests."
+    },
+    "/communityMetrics/{metricId}": {
+      "schema": { "$ref": "#/entities/CommunityMetrics" },
+      "description": "Aggregate community impact counters stored at document ID 'global'."
+    }
+  }
+}

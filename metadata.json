@@ -1,0 +1,6 @@
+{
+  "name": "SkillGram",
+  "description": "Multilingual SDG-4 community app for local business coaching, form guidance, and peer-to-peer skill exchange.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
